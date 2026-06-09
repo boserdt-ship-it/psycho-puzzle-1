@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Антибуллинг в педагогической среде | Психологический квиз</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none; /* легкая фиксация интерфейса, текст можно копировать отдельно */
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            background: linear-gradient(145deg, #eef2ff 0%, #dfe6f5 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* основной контейнер */
+        .game-container {
+            max-width: 1300px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(2px);
+            border-radius: 56px;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(255,255,255,0.5);
+            overflow: hidden;
+            transition: all 0.2s;
+        }
+
+        /* хедер */
+        .game-header {
+            background: #4361ee;
+            padding: 18px 30px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+            gap: 15px;
+            border-bottom: 4px solid #f72585;
+        }
+
+        .score-board, .timer-box, .question-counter {
+            background: #3a0ca3;
+            padding: 8px 18px;
+            border-radius: 60px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            backdrop-filter: blur(4px);
+            box-shadow: 0 5px 10px rgba(0,0,0,0.2);
+        }
+
+        .score-board i, .timer-box i, .question-counter i {
+            font-style: normal;
+            font-size: 1.3rem;
+        }
+
+        .progress-area {
+            background: #f0f2fe;
+            padding: 12px 30px;
+            border-bottom: 1px solid #cdd9ff;
+        }
+
+        .progress-bar-wrapper {
+            background: #d9e0ff;
+            border-radius: 40px;
+            height: 18px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #f72585, #ff6d9e);
+            border-radius: 40px;
+            transition: width 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+
+        /* основной контент игры */
+        .quiz-main {
+            padding: 30px 30px 40px;
+            min-height: 500px;
+        }
+
+        /* экран приветствия */
+        .screen {
+            transition: 0.3s ease;
+        }
+
+        .welcome-screen, .result-screen {
+            text-align: center;
+        }
+
+        .welcome-card {
+            background: white;
+            border-radius: 48px;
+            padding: 30px;
+            margin: 20px 0;
+            box-shadow: 0 20px 30px -12px rgba(0,0,0,0.1);
+        }
+
+        .btn {
+            background: #f72585;
+            border: none;
+            color: white;
+            font-weight: bold;
+            padding: 14px 32px;
+            font-size: 1.2rem;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            margin-top: 20px;
+        }
+
+        .btn:hover {
+            transform: scale(1.02);
+            background: #ff4081;
+            box-shadow: 0 10px 20px rgba(247,37,133,0.3);
+        }
+
+        .question-card {
+            background: white;
+            border-radius: 48px;
+            padding: 20px 30px 30px;
+            box-shadow: 0 20px 30px -12px rgba(67,97,238,0.2);
+        }
+
+        .question-text {
+            font-size: 1.7rem;
+            font-weight: 700;
+            color: #1f2a4e;
+            margin-bottom: 20px;
+            line-height: 1.3;
+        }
+
+        .question-image {
+            max-width: 100%;
+            max-height: 220px;
+            object-fit: contain;
+            margin: 15px 0;
+            border-radius: 28px;
+            background: #f3f5ff;
+            padding: 8px;
+            box-shadow: 0 6px 14px rgba(0,0,0,0.05);
+        }
+
+        .answers-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 16px;
+            margin: 25px 0 20px;
+        }
+
+        .answer-option {
+            background: #f8f9ff;
+            border: 2px solid #cdd9ff;
+            border-radius: 40px;
+            padding: 16px 18px;
+            font-size: 1rem;
+            font-weight: 500;
+            color: #1f2a4e;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .answer-option:hover:not(.disabled-opt) {
+            background: #e9edff;
+            border-color: #4361ee;
+            transform: translateX(5px);
+        }
+
+        .selected-answer {
+            background: #4361ee;
+            color: white;
+            border-color: #3a0ca3;
+            box-shadow: 0 8px 16px rgba(67,97,238,0.3);
+        }
+
+        .disabled-opt {
+            opacity: 0.7;
+            cursor: default;
+        }
+
+        .feedback-message {
+            background: #f0f2fa;
+            border-radius: 32px;
+            padding: 14px 20px;
+            margin-top: 20px;
+            font-size: 1rem;
+            color: #2b3b6e;
+            border-left: 8px solid #f72585;
+        }
+
+        .next-btn {
+            background: #3a0ca3;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .result-stats {
+            background: white;
+            border-radius: 48px;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .restart-btn {
+            background: #f72585;
+        }
+
+        /* звуковой индикатор */
+        .sound-toggle {
+            background: #3a0ca3;
+            border-radius: 40px;
+            padding: 8px 16px;
+            font-size: 1rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        @media (max-width: 700px) {
+            .game-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .question-text {
+                font-size: 1.3rem;
+            }
+            .quiz-main {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container" id="gameApp">
+    <div class="game-header">
+        <div class="score-board">🏆 Очки: <span id="scoreValue">0</span></div>
+        <div class="timer-box">⏱️ <span id="timerDisplay">15:00</span></div>
+        <div class="question-counter">📋 Вопрос <span id="currentQNumber">1</span>/<span id="totalQ">8</span></div>
+        <div class="sound-toggle" id="soundToggle">🔊 Звук: Вкл</div>
+    </div>
+    <div class="progress-area">
+        <div class="progress-bar-wrapper">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+    </div>
+    <div class="quiz-main" id="quizMainArea">
+        <!-- динамическая отрисовка экранов -->
+    </div>
+</div>
+
+<script>
+    // -------------------------- УЧЕБНЫЙ КОНТЕНТ (на основе буллинга среди педагогов, психология 11 класс) -------------------------
+    // 8 вопросов + теоретическая база в виде обратной связи (бесконфликтное общение, профилактика)
+    const QUESTIONS = [
+        { 
+            text: "Какое из определений наиболее полно описывает феномен «буллинг среди педагогов» в образовательной организации?",
+            options: [
+                "Конфликт между учителем и учеником по успеваемости",
+                "Систематическое агрессивное поведение группы педагогов по отношению к коллеге, вызывающее психологическое страдание и изоляцию",
+                "Распределение нагрузки по предметам между учителями",
+                "Профессиональная конкуренция на методических советах"
+            ],
+            correct: 1,
+            explanation: "✅ Верно! Буллинг среди педагогов — это именно систематическое давление, травля коллег, что разрушает психологический климат. Важно замечать признаки: изоляция, унижение, критика без оснований."
+        },
+        { 
+            text: "Какое поведение НЕ является маркером травли со стороны педагога-агрессора?",
+            options: [
+                "Игнорирование мнения коллеги на педсовете",
+                "Распространение ложных слухов о профессиональной некомпетентности",
+                "Конструктивное обсуждение урока с указанием конкретных ошибок и путей решения",
+                "Саркастические комментарии при других сотрудниках"
+            ],
+            correct: 2,
+            explanation: "🔍 Верно! Конструктивная критика с поддержкой — это здоровое общение. Буллинг отличается деструктивностью, личными нападками и систематичностью."
+        },
+        { 
+            text: "Какой первый шаг рекомендуется психологом при выявлении буллинга среди педагогического состава?",
+            options: [
+                "Уволить предполагаемого агрессора немедленно",
+                "Провести анонимное анкетирование для оценки психологического климата и сбора фактов",
+                "Собрать весь коллектив на общее собрание с публичным осуждением",
+                "Игнорировать, так как взрослые люди сами разберутся"
+            ],
+            correct: 1,
+            explanation: "📊 Диагностика начинается с анонимных опросов и наблюдения. Это позволяет собрать данные без эскалации конфликта. Профилактика буллинга требует такта и системности."
+        },
+        { 
+            text: "Какая методика наиболее эффективна для профилактики буллинга среди учителей в школе?",
+            options: [
+                "Ужесточение дисциплинарных наказаний",
+                "Создание программы психологической поддержки, медиации и тренингов по бесконфликтной коммуникации",
+                "Разделение педагогов на конкурирующие группы",
+                "Повышение нагрузки на всех педагогов"
+            ],
+            correct: 1,
+            explanation: "🤝 Именно тренинги по эмпатии, навыкам медиации и программа поддержки формируют культуру взаимоуважения. Наказания без обучения лишь усугубляют скрытую агрессию."
+        },
+        { 
+            text: "Какое из проявлений является скрытой (латентной) формой буллинга по отношению к педагогу?",
+            options: [
+                "Открытые оскорбления в столовой",
+                "Бойкот: коллеги не приглашают на совещания, не передают важную информацию, исключают из чатов",
+                "Физическая агрессия на перемене",
+                "Громкий спор на педсовете"
+            ],
+            correct: 1,
+            explanation: "🧩 Исключение из коммуникации, социальная изоляция — распространённая скрытая травля. Она особенно опасна, так как её трудно доказать, но последствия тяжелы."
+        },
+        { 
+            text: "Администрация школы замечает текучесть кадров и жалобы. Какой документ следует внедрить в первую очередь для системной борьбы с буллингом?",
+            options: [
+                "Положение о школьной форме учителей",
+                "Антибуллинговую политику (Policy) с процедурами рассмотрения инцидентов и защиты жертв",
+                "График дежурств по этажам",
+                "Правила пользования копиром"
+            ],
+            correct: 1,
+            explanation: "📜 Чёткая антибуллинговая политика — фундамент. Она определяет алгоритм действий, назначает ответственных и гарантирует защиту, снижая страх сообщать о травле."
+        },
+        { 
+            text: "Какой навык НЕ относится к навыкам бесконфликтного общения для педагогов, помогающим предотвратить буллинг?",
+            options: [
+                "Умение активно слушать и выражать 'Я-сообщения'",
+                "Эмпатия и децентрация (взгляд на ситуацию с другой стороны)",
+                "Пассивное подчинение любому мнению старшего коллеги",
+                "Конструктивная обратная связь без перехода на личности"
+            ],
+            correct: 2,
+            explanation: "🌟 Пассивное подчинение не решает конфликты, а способствует накоплению напряжения. Настоящее бесконфликтное общение — это уважение к себе и другим без агрессии."
+        },
+        { 
+            text: "При диагностике буллинга среди педагогов, какой из индикаторов наиболее явно указывает на системный характер травли?",
+            options: [
+                "Единичная ссора во время перерыва",
+                "Повторяющиеся унизительные комментарии от одного и того же лица в адрес другого в присутствии коллег в течение нескольких месяцев",
+                "Разногласия в методике преподавания",
+                "Критика замечаний директора"
+            ],
+            correct: 1,
+            explanation: "⏳ Ключевое слово — систематичность и повторяемость. Буллинг всегда длится во времени, имеет неравенство сил и намерение причинить вред. Одиночный конфликт — не буллинг."
+        }
+    ];
+
+    // локальные изображения для яркости (используем эмодзи-визуал + ссылки на условные бесплатные ресурсы, но чтобы поддержать "яркие картинки" – используем Unsplash placeholder с тематикой психологии)
+    // для атмосферы в вопросы добавляем изображения (яркие иллюстрации)
+    const questionImages = [
+        "https://images.unsplash.com/photo-1573497620053-ea5300f94f21?w=400&h=200&fit=crop", // коллеги
+        "https://images.unsplash.com/photo-1521791136064-7986c2920216?w=400&h=200&fit=crop", // общение
+        "https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=400&h=200&fit=crop",
+        "https://images.unsplash.com/photo-1556761175-b413da4baf72?w=400&h=200&fit=crop",
+        "https://images.unsplash.com/photo-1551836022-8c2851c8dd69?w=400&h=200&fit=crop",
+        "https://images.unsplash.com/photo-1557804506-669a67965ba0?w=400&h=200&fit=crop",
+        "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=400&h=200&fit=crop",
+        "https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=400&h=200&fit=crop"
+    ];
+
+    // аудио контекст (звуки простые через Web Audio или стандартный beep) – используем базовый генератор писков
+    let soundEnabled = true;
+    let audioCtx = null;
+    function initAudio() {
+        if (!audioCtx && soundEnabled) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+    }
+    function playBeep(type) {
+        if (!soundEnabled) return;
+        try {
+            initAudio();
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = "sine";
+            let freq = type === 'correct' ? 880 : 440;
+            osc.frequency.value = freq;
+            gain.gain.value = 0.2;
+            osc.start();
+            gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.5);
+            osc.stop(audioCtx.currentTime + 0.4);
+        } catch(e) { console.log("audio error"); }
+    }
+
+    // состояние игры
+    let currentQuestionIndex = 0;      // 0-7
+    let score = 0;
+    let userAnswers = new Array(8).fill(null);   // храним индексы ответов
+    let quizActive = false;
+    let timerInterval = null;
+    let timeLeftSeconds = 15 * 60; // 15 минут
+    let gameFinished = false;
+
+    // DOM элементы
+    const mainArea = document.getElementById('quizMainArea');
+    const scoreSpan = document.getElementById('scoreValue');
+    const timerDisplaySpan = document.getElementById('timerDisplay');
+    const currentQSpan = document.getElementById('currentQNumber');
+    const totalQSpan = document.getElementById('totalQ');
+    const progressFill = document.getElementById('progressFill');
+    const soundToggleBtn = document.getElementById('soundToggle');
+
+    totalQSpan.innerText = QUESTIONS.length;
+
+    function updateUIHeader() {
+        scoreSpan.innerText = score;
+        let minutes = Math.floor(timeLeftSeconds / 60);
+        let secs = timeLeftSeconds % 60;
+        timerDisplaySpan.innerText = `${minutes.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+        let answeredCount = userAnswers.filter(a => a !== null).length;
+        currentQSpan.innerText = (currentQuestionIndex+1);
+        let percent = (answeredCount / QUESTIONS.length) * 100;
+        progressFill.style.width = `${percent}%`;
+    }
+
+    function stopTimer() {
+        if (timerInterval) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+    }
+
+    function startTimer() {
+        if (timerInterval) stopTimer();
+        timerInterval = setInterval(() => {
+            if (!quizActive || gameFinished) return;
+            if (timeLeftSeconds <= 0) {
+                // время вышло - завершаем игру
+                stopTimer();
+                quizActive = false;
+                gameFinished = true;
+                finishGame();
+            } else {
+                timeLeftSeconds--;
+                updateUIHeader();
+            }
+        }, 1000);
+    }
+
+    // завершение игры и сохранение в localStorage
+    function finishGame() {
+        quizActive = false;
+        gameFinished = true;
+        stopTimer();
+        // сохраняем результат
+        localStorage.setItem('quizScore', score);
+        localStorage.setItem('quizTotal', QUESTIONS.length);
+        localStorage.setItem('quizAnswers', JSON.stringify(userAnswers));
+        renderResultScreen();
+    }
+
+    // рендер экрана результата
+    function renderResultScreen() {
+        let total = QUESTIONS.length;
+        let correctCount = 0;
+        for(let i=0; i<total; i++){
+            if(userAnswers[i] !== null && userAnswers[i] === QUESTIONS[i].correct) correctCount++;
+        }
+        let percent = Math.round((correctCount/total)*100);
+        let feedbackMessage = "";
+        if(percent >= 80) feedbackMessage = "🎉 Отлично! Вы обладаете компетенциями в диагностике буллинга и профилактике! Так держать!";
+        else if(percent >= 60) feedbackMessage = "📚 Хороший результат! Ознакомьтесь с пояснениями и углубите знание психологии бесконфликтного общения.";
+        else feedbackMessage = "🌱 Стоит повторить материал. Важно уметь распознавать буллинг среди педагогов — это первый шаг к здоровой атмосфере.";
+
+        mainArea.innerHTML = `
+            <div class="screen result-screen">
+                <div class="result-stats">
+                    <h2 style="color:#4361ee">📊 Результаты диагностики</h2>
+                    <div style="font-size:3rem; font-weight:bold;">${correctCount}/${total}</div>
+                    <div style="font-size:1.5rem;">Процент: ${percent}%</div>
+                    <div style="background:#f0f2fa; border-radius: 32px; padding:20px;">${feedbackMessage}<br><br>💡 Совет: активное слушание, эмпатия и системная диагностика помогают предотвращать буллинг.</div>
+                    <button class="btn restart-btn" id="restartGameBtn">🔄 Пройти викторину заново</button>
+                    <button class="btn" id="showTheoreticalHintBtn" style="background:#4361ee;">📖 Памятка: как выявить травлю</button>
+                </div>
+            </div>
+        `;
+        document.getElementById('restartGameBtn')?.addEventListener('click', () => resetAndRestart());
+        document.getElementById('showTheoreticalHintBtn')?.addEventListener('click', () => {
+            alert("📘 Теоретическая база (без скучной лекции):\n🔹 Буллинг среди педагогов: систематическая травля, изоляция, вербальная агрессия.\n🔹 Методы диагностики: анонимное анкетирование, наблюдение, анализ чатов.\n🔹 Профилактика: тренинги по коммуникации, медиация, антибуллинговая политика.\n🔹 Навыки бесконфликтного общения: Я-сообщения, эмпатия, конструктивная критика.");
+        });
+    }
+
+    // рендер вопроса
+    function renderCurrentQuestion() {
+        if(!quizActive && !gameFinished) return;
+        const q = QUESTIONS[currentQuestionIndex];
+        const selectedIdx = userAnswers[currentQuestionIndex];
+        const imgUrl = questionImages[currentQuestionIndex % questionImages.length];
+        let optionsHtml = q.options.map((opt, idx) => {
+            let isSelected = (selectedIdx === idx);
+            let additionalClass = isSelected ? 'selected-answer' : '';
+            return `<div class="answer-option ${additionalClass}" data-opt-index="${idx}">
+                        <span style="font-weight:bold;">${String.fromCharCode(65+idx)}.</span> ${opt}
+                    </div>`;
+        }).join('');
+
+        mainArea.innerHTML = `
+            <div class="screen question-screen">
+                <div class="question-card">
+                    <div class="question-text">❓ ${q.text}</div>
+                    ${imgUrl ? `<img class="question-image" src="${imgUrl}" alt="иллюстрация психологии" loading="lazy">` : ''}
+                    <div class="answers-grid" id="answersGrid">
+                        ${optionsHtml}
+                    </div>
+                    <div class="feedback-message" id="feedbackMsg">
+                        ${selectedIdx !== null ? (selectedIdx === q.correct ? '✅ Верно! ' + q.explanation : '❌ Неправильно. ' + q.explanation) : '👆 Выберите вариант ответа, чтобы продолжить'}
+                    </div>
+                    <button class="btn next-btn" id="nextQuestionBtn">${currentQuestionIndex === QUESTIONS.length-1 ? '🏁 Завершить' : '➡️ Следующий вопрос'}</button>
+                </div>
+            </div>
+        `;
+
+        // обработчики ответов
+        document.querySelectorAll('.answer-option').forEach(optDiv => {
+            optDiv.addEventListener('click', (e) => {
+                if(!quizActive || gameFinished) return;
+                const idx = parseInt(optDiv.dataset.optIndex);
+                if(userAnswers[currentQuestionIndex] !== null) {
+                    playBeep('wrong'); // легкий сигнал, что уже отвечено
+                    return;
+                }
+                // Записываем ответ
+                userAnswers[currentQuestionIndex] = idx;
+                const isCorrect = (idx === q.correct);
+                if(isCorrect) {
+                    score += 10;
+                    playBeep('correct');
+                } else {
+                    playBeep('wrong');
+                }
+                updateUIHeader();
+                // Обновляем интерфейс подсветки и фидбек
+                renderCurrentQuestion(); // обновить чтобы отобразить фидбек и заблокировать кнопки через классы
+            });
+        });
+
+        const nextBtn = document.getElementById('nextQuestionBtn');
+        if(nextBtn) {
+            nextBtn.addEventListener('click', () => {
+                if(!quizActive || gameFinished) return;
+                if(userAnswers[currentQuestionIndex] === null) {
+                    playBeep('wrong');
+                    const fb = document.getElementById('feedbackMsg');
+                    if(fb) fb.innerText = '⚠️ Пожалуйста, выберите ответ, прежде чем продолжить!';
+                    return;
+                }
+                if(currentQuestionIndex + 1 < QUESTIONS.length) {
+                    currentQuestionIndex++;
+                    renderCurrentQuestion();
+                    updateUIHeader();
+                } else {
+                    // игра завершена по ответам
+                    quizActive = false;
+                    gameFinished = true;
+                    stopTimer();
+                    finishGame();
+                }
+            });
+        }
+    }
+
+    // запуск игры (сброс)
+    function resetAndRestart() {
+        stopTimer();
+        currentQuestionIndex = 0;
+        score = 0;
+        userAnswers = new Array(8).fill(null);
+        timeLeftSeconds = 15 * 60;
+        quizActive = true;
+        gameFinished = false;
+        updateUIHeader();
+        if(audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+        startTimer();
+        renderCurrentQuestion();
+    }
+
+    // экран приветствия
+    function renderWelcome() {
+        quizActive = false;
+        gameFinished = false;
+        stopTimer();
+        mainArea.innerHTML = `
+            <div class="screen welcome-screen">
+                <div class="welcome-card">
+                    <h1 style="color:#4361ee; font-size:2rem;">🧠 Антибуллинг-квиз</h1>
+                    <h3 style="color:#3a0ca3;">Диагностика и профилактика буллинга среди педагогов</h3>
+                    <div style="margin:25px 0; background:#eef2ff; border-radius: 36px; padding:20px;">
+                        <p>📌 8 вопросов по психологии образовательной среды.</p>
+                        <p>⏳ Лимит времени: 15 минут.</p>
+                        <p>🎯 Цель: научиться распознавать, выявлять и предотвращать буллинг среди коллег.</p>
+                        <p>💡 Бесконфликтное общение начинается с осознанности!</p>
+                        <p>✨ Яркие иллюстрации + звуковое сопровождение.</p>
+                    </div>
+                    <button class="btn" id="startGameBtn">🚀 Начать диагностику</button>
+                    <div style="margin-top:20px; font-size:0.9rem;">*Прогресс сохранится в браузере, вы сможете повторить</div>
+                </div>
+            </div>
+        `;
+        document.getElementById('startGameBtn')?.addEventListener('click', () => {
+            resetAndRestart();
+        });
+    }
+
+    // звук тоггл
+    soundToggleBtn.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        soundToggleBtn.innerText = soundEnabled ? "🔊 Звук: Вкл" : "🔇 Звук: Выкл";
+        if(soundEnabled && audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+    });
+
+    // инициализация прогресса из localStorage (опционально)
+    function loadStoredProgress() {
+        // не принудительно загружаем, просто чистим
+        localStorage.removeItem('quizScore'); // чтобы не мешало
+    }
+    loadStoredProgress();
+    renderWelcome();
+</script>
+</body>
+</html>
